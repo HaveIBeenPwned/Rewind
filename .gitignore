@@ -1,0 +1,15 @@
+# Private handoff and local histories
+/PROJECT.md
+/AGENTS.md
+.local/
+rewind-history.json
+.env*
+.dev.vars*
+.wrangler/
+
+# Future build and browser test output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
