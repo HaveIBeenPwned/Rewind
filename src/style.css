@@ -316,8 +316,9 @@ sup { color:#6ceaff; font-size:.53em; margin-left:.24em; font-variant-numeric:ta
 .references li+li { border-top:1px solid #a9deff30 }
 .references img { width:2.25em; height:2.25em; flex:none }
 .references small { color:#c8e5f8; margin-left:.7em; display:inline-block }
-.references span { display:inline-block; margin:.16em .8em 0 0; font-size:.9em }
-.references .class-icon { width:1em; height:1em; vertical-align:-.15em }
+.references li > div > div { display:flex; flex-wrap:wrap; gap:.35em 1em; margin-top:.3em }
+.references span { display:inline-flex; align-items:center; gap:.45em; max-width:100%; font-size:.9em }
+.references .class-icon { flex:none; width:1em; height:1em; margin:0 }
 dialog .references { font-size:1rem }
 #stage:has(aside) { gap:5vw }
 #stage:has(aside) .centre { width:53%; min-width:0; grid-template-columns:minmax(0,1fr); gap:2dvh }
@@ -475,9 +476,7 @@ dd { color:var(--ice); font-weight:700 }
 #detail .references li { align-items:start; padding-block:1em }
 #detail .references li > div { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:.4em 1em }
 #detail .references small { margin:0 0 0 auto; color:var(--muted); font-size:.9em }
-#detail .references li > div > div { width:100%; display:flex; flex-wrap:wrap; gap:.5em 1em; color:#c8e5f8 }
-#detail .references span { display:inline-flex; align-items:center; gap:.45em; margin:0; max-width:100% }
-#detail .references .class-icon { display:inline-block; flex:none; margin:0 }
+#detail .references li > div > div { width:100%; margin:0; row-gap:.5em; color:#c8e5f8 }
 #detail > a { color:var(--ice); margin-top:.5em }
 .sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
 @media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5) {
