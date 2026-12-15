@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#030304">
+  <meta name="referrer" content="no-referrer">
+  <title>Rewind · Have I Been Pwned</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div class="light" aria-hidden="true"></div>
+  <header>
+    <a href="https://haveibeenpwned.com/" aria-label="Have I Been Pwned"><img src="/brand/HibpLogo.svg" alt="Have I Been Pwned"></a>
+    <div class="options">
+      <button class="music" title="Choose soundtrack" aria-label="Soundtrack: Cache Money" popovertarget="music">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/>
+        </svg>
+        <span id="track-name" aria-hidden="true">Cache Money</span>
+      </button>
+      <div id="music" popover role="group" aria-label="Soundtrack">
+        <button value="cache-money" aria-pressed="true"><span>Cache Money</span><small>Cyber funk</small></button>
+        <button value="packet-rush" aria-pressed="false"><span>Packet Rush</span><small>Drum &amp; bass</small></button>
+        <button value="iron-signal" aria-pressed="false"><span>Iron Signal</span><small>Cinematic rock</small></button>
+      </div>
+      <button id="motion" aria-pressed="false">Reduce motion</button>
+      <button id="sound" aria-pressed="false" title="Music and sound effects"></button>
+    </div>
+  </header>
+  <div id="music-error" role="status"></div>
+  <main>
+    <section id="stage" tabindex="-1" aria-label="Rewind"></section>
+    <div class="sr" role="status" id="announce"></div>
+    <nav hidden aria-label="Story playback">
+      <div class="transport">
+        <button id="prev" aria-label="Previous scene"></button>
+        <button id="pause"></button>
+        <button id="next" aria-label="Next scene"></button>
+      </div>
+      <div class="track">
+        <span id="position"></span>
+        <input type="range" id="seek" aria-label="Scene progress" min="0" max="1000" value="0">
+      </div>
+      <button id="skip">Summary</button>
+    </nav>
+  </main>
+  <footer>
+    <a href="https://haveibeenpwned.com/">Data by Have I Been Pwned ↗</a>
+  </footer>
+  <dialog id="sources" aria-labelledby="source-heading">
+    <form method="dialog"><button class="close">Close</button></form>
+    <h2 id="source-heading">Breaches behind this figure</h2>
+    <div id="source-list"></div>
+  </dialog>
+  <dialog id="detail" aria-labelledby="detail-heading">
+    <form method="dialog"><button class="close">Close</button></form>
+    <h2 id="detail-heading">Full breakdown</h2>
+    <div id="highlights"></div>
+    <h3>Data types</h3>
+    <p>Each count is the number of breaches listing that type, not a count of individual records. A listed type may not have been present in any particular record.</p>
+    <dl></dl>
+    <a href="https://haveibeenpwned.com/">Source: Have I Been Pwned ↗</a>
+  </dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

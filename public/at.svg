@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <path id="spiral" d="M403 464C325 511 189 509 125 421C53 322 103 152 232 107C369 59 505 135 505 262C505 348 455 396 404 387C367 381 364 359 372 316L394 208M382 262C372 208 315 186 266 212C211 241 185 326 221 372C258 419 350 391 372 307"/>
+    <linearGradient id="edge" x1="0" y1="0" x2=".22" y2="1">
+      <stop stop-color="#ecfbff"/><stop offset=".14" stop-color="#437da9"/><stop offset=".26" stop-color="#09274a"/>
+      <stop offset=".45" stop-color="#4dbdff"/><stop offset=".53" stop-color="#114f82"/><stop offset=".7" stop-color="#03172d"/>
+      <stop offset=".83" stop-color="#318ac5"/><stop offset=".96" stop-color="#092a53"/><stop offset="1" stop-color="#69c8fa"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1=".12" x2=".86" y2=".94">
+      <stop stop-color="#467eae"/><stop offset=".16" stop-color="#f4fdff"/><stop offset=".32" stop-color="#8bd6ff"/>
+      <stop offset=".55" stop-color="#2685c9"/><stop offset=".72" stop-color="#114675"/><stop offset=".9" stop-color="#56b5ed"/><stop offset="1" stop-color="#d9f6ff"/>
+    </linearGradient>
+    <linearGradient id="glint" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#469edf"/><stop offset=".25" stop-color="#fff"/><stop offset=".36" stop-color="#3173a9"/>
+      <stop offset=".57" stop-color="#dfedff"/><stop offset=".77" stop-color="#fff"/><stop offset="1" stop-color="#488acc"/>
+    </linearGradient>
+    <g id="side" stroke="url(#edge)" stroke-width="66">
+      <use href="#spiral" x="4" y="4"/><use href="#spiral" x="2" y="2"/><use href="#spiral"/>
+    </g>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="11"/></filter>
+  </defs>
+  <g transform="translate(295 287) rotate(-14) skewX(-9) scale(.96 1) translate(-300 -300)" stroke-linecap="round">
+    <use href="#spiral" x="29" y="30" stroke="#030b1b" stroke-width="78" filter="url(#soft)" opacity=".64"/>
+    <use href="#side" x="24" y="24"/><use href="#side" x="20" y="20"/><use href="#side" x="16" y="16"/>
+    <use href="#side" x="12" y="12"/><use href="#side" x="8" y="8"/><use href="#side" x="4" y="4"/><use href="#side"/>
+    <use href="#spiral" stroke="url(#glint)" stroke-width="66"/>
+    <use href="#spiral" stroke="url(#face)" stroke-width="61"/>
+    <use href="#spiral" stroke="#e2faff" stroke-width="10" opacity=".3" transform="translate(-7 -11)" filter="url(#soft)"/>
+  </g>
+</svg>
