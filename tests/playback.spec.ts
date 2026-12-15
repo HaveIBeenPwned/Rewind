@@ -132,6 +132,33 @@ test('evidence lists pair approved names and icons with one-off types and pause 
   await expect.poll(()=>page.locator('#seek').inputValue()).not.toBe(position)
 })
 
+test('Play requests media audio and Resume restarts a suspended context',async({page})=>{
+  await page.addInitScript(()=>{
+    if (typeof AudioContext==='undefined') return
+    const session = {type:'auto'}
+    Object.defineProperty(navigator,'audioSession',{value:session})
+    window.AudioContext = new Proxy(AudioContext,{
+      construct(Target) {
+        const context = new Target()
+        document.body.dataset.sessionAtStart = session.type
+        context.addEventListener('statechange',()=>{document.body.dataset.audioState = context.state})
+        document.addEventListener('interrupt',()=>void context.suspend())
+        return context
+      }
+    })
+  })
+  await page.goto('/')
+  test.skip(!await page.evaluate(()=>typeof AudioContext!=='undefined'),'Web Audio unavailable')
+  const body = page.locator('body')
+  await page.click('[data-action=start]')
+  await expect(body).toHaveAttribute('data-session-at-start','playback')
+  await page.click('#pause')
+  await page.evaluate(()=>document.dispatchEvent(new Event('interrupt')))
+  await expect(body).toHaveAttribute('data-audio-state','suspended')
+  await page.click('#pause')
+  await expect(body).toHaveAttribute('data-audio-state','running')
+})
+
 test('sound starts with playback and pauses on seek, or reports unavailable without blocking playback',async({page})=>{
   await page.addInitScript(()=>{
     if (typeof AudioContext === 'undefined') return

@@ -138,9 +138,8 @@ get('share').onclick = ()=>{
   get('sharing-heading').textContent = `Share ${document.title}`
   get('share-description').textContent = story.publicExample
     ? `This link shares only the ${story.n} public breaches in the demo. It includes no personal information.`
-    : `The link includes only breach identifiers, not your name, email address or personal records.
-       Anyone with the link can see ${story.n===1?'this breach':`all ${story.n} breaches`} and forward it.
-       The selection could identify you. You can't revoke the link.`
+    : 'The link includes only breach identifiers, not your name, email address or personal records. ' +
+      `Anyone with the link can see ${story.n===1?'this breach':`all ${story.n} breaches`} and forward it.`
   get('share-list').textContent = story.matches.map(({title})=>title).join(', ')
   nativeShare.hidden = typeof navigator.share!=='function' || navigator.canShare?.({url:shareUrl})===false
   status.textContent = ''
@@ -215,6 +214,7 @@ function move(step:number) {
 function pause() {
   if (!duration() || reduced) return
   paused = !paused
+  if (!paused) enableAudio()
   sync()
 }
 
@@ -306,21 +306,36 @@ function updateSoundControls() {
   updatePlayLabel()
 }
 updateSoundControls()
+function setAudioSession(type:'playback'|'auto') {
+  // iOS can otherwise treat Web Audio as ambient sound and mute it in Silent Mode.
+  const browser: Navigator & {audioSession?: {type:string}} = navigator
+  try {
+    if (browser.audioSession) browser.audioSession.type = type
+  } catch (error) {
+    console.warn('Could not change the audio session. Using browser defaults.',error)
+  }
+}
 function audioUnavailable() {
   const old = score
   score = undefined
   if (old && old.context.state!=='closed') void old.context.close()
+  setAudioSession('auto')
   soundEnabled = false
   updateSoundControls()
   soundButton.textContent = 'Audio unavailable'
   previous = clock()
 }
 function enableAudio() {
-  if (!soundEnabled || score) return
+  if (!soundEnabled) return
   try {
-    const context = new AudioContext()
-    score = new Score(context,track,musicStatus)
-    context.onstatechange = () => { if (score?.context === context) sync() }
+    if (!score || score.context.state==='closed') {
+      setAudioSession('playback')
+      const context = new AudioContext()
+      score = new Score(context,track,musicStatus)
+      context.onstatechange = () => { if (score?.context === context) sync() }
+    }
+    const {context} = score
+    if (context.state==='running') return
     void context.resume().catch(()=>{
       if (score?.context === context) audioUnavailable()
     })
@@ -336,6 +351,7 @@ soundButton.onclick = () => {
     score.stop()
     void score.context.close()
     score = undefined
+    setAudioSession('auto')
   } else if (soundEnabled && index>=0) {
     enableAudio()
   }
@@ -360,4 +376,7 @@ if (location.href.includes('#')) {
 }
 const observer = new MutationObserver(()=>sync())
 document.querySelectorAll('dialog').forEach(d=>observer.observe(d,{attributeFilter:['open']}))
-document.onvisibilitychange = () => sync()
+document.onvisibilitychange = () => {
+  if (score && active()) enableAudio()
+  sync()
+}
