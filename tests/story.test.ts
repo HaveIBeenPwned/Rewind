@@ -1,9 +1,33 @@
 import { expect, test } from 'vitest'
 import { catalogue, plan } from '../src/story'
-import { synthetic } from '../src/dev'
+import { synthetic } from './synthetic'
 import { references } from '../src/references'
+import { loadLink, resolveStory, storyFragment } from '../src/links'
 
 const asOf = '2026-12'
+
+test('link IDs use the exact UTF-8 name and the first six Base64URL digest characters',async()=>{
+  expect(await storyFragment(['Adobe','adobe','Tést','Evite'])).toBe('#v1.cv064H7pAhyEQXRCayZwQoC-')
+  await expect(storyFragment(['Example198153','Example72361'])).rejects.toThrow(/ambiguous/)
+})
+
+test('invalid fragments fail before a catalogue request',async()=>{
+  for (const fragment of ['#v1.','#v2.cv064H','#v1.cv064','#v1.cv064+','#v1.cv064Hcv064H'])
+    await expect(loadLink(fragment,new AbortController().signal)).rejects.toThrow(/link/)
+})
+
+test('resolution rejects partial, restricted and colliding selections without blocking unrelated IDs',async()=>{
+  const rows = ['Example198153','Example72361','Example','Adobe'].map(Name=>({
+    Name,Title:`Title: ${Name}`,BreachDate:'2020-01-01',DataClasses:['Names'],
+    IsVerified:true,IsSensitive:Name==='Adobe',IsRetired:false,IsSpamList:false,
+    IsFabricated:false,IsMalware:false,IsStealerLog:false,
+  }))
+  await expect(resolveStory(['0Cn4fj','HSre12'],rows)).rejects.toThrow(/ambiguous/)
+  await expect(resolveStory(['0Cn4fj','0cn4fj'],rows)).rejects.toThrow(/missing/)
+  await expect(resolveStory(['cv064H'],rows)).rejects.toThrow(/unavailable/)
+  const story = await resolveStory(['0Cn4fj'],rows)
+  expect(story.matches.map(m=>m.title)).toEqual(['Title: Example'])
+})
 
 test('one-off types stay paired with their own breaches and tied endpoints stay together',()=>{
   const story = plan([

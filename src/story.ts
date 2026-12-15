@@ -1,6 +1,6 @@
 export type Entry = { id: string; month: string | null; classes: string[] | null }
 export type Audience = 'owner' | 'recipient'
-export type Brand = { title:string; logo:string; dark?:boolean }
+export type Brand = { title:string; logo?:string; dark?:boolean }
 type Insight =
   | { kind:'change'; name:string; first:number; latest:number; width:number }
   | { kind:'breadth'; singles:number; types:number; mixes:number; matches:number }
@@ -48,7 +48,7 @@ export function catalogue(raw: unknown, names: string[]) {
   if (!Array.isArray(raw) || !names.length) throw Error('Catalogue or selection unavailable.')
   const index = new Map(raw.map(row => [row?.Name, row]))
   const missing = names.filter(name => !index.has(name))
-  if (missing.length) throw Error(`Unresolved public names: ${missing.join(', ')}`)
+  if (missing.length) throw Error(`Unresolved breaches: ${missing.length}. Check the public catalogue.`)
   return normalise(names.map(id => {
     const { BreachDate, DataClasses } = index.get(id)
     if (BreachDate != null && (typeof BreachDate !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(BreachDate)
@@ -80,7 +80,7 @@ export function plan(raw: unknown, asOf: string, audience: Audience = 'owner', a
   const events = normalise(raw)
   const brands = events.flatMap(event=>{
     const brand = approved.get(event.id)
-    return brand && /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(brand.logo) ? [{...brand,id:event.id}] : []
+    return brand && (brand.logo===undefined || /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(brand.logo)) ? [{...brand,id:event.id}] : []
   })
   const n = events.length
   const byId = new Map(brands.map(brand=>[brand.id,brand]))

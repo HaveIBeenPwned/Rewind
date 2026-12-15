@@ -2,6 +2,7 @@ import type { Story } from './story'
 import { classIcon, draw, icon, referenceList } from './scenes'
 import { Score } from './audio'
 import { publicDemo } from './public-demo'
+import { linkMessage, loadLink } from './links'
 
 const get = (id:string) => document.getElementById(id)!
 const stage = get('stage')
@@ -52,7 +53,6 @@ let story: Story
 let scene: ReturnType<typeof draw> | undefined
 let index = -1
 let paused = false
-let speed = 1
 let progress = 0
 let frame = 0
 let previous = 0
@@ -60,7 +60,7 @@ let announced = false
 let soundEnabled = true
 let score: Score | undefined
 const clock = () => score?.context.state === 'running' ? score.context.currentTime : performance.now()/1000
-const duration = () => story.scenes[index]?.seconds ?? 0
+const duration = () => story?.scenes[index]?.seconds ?? 0
 const blocked = () => document.hidden || !!document.querySelector('dialog[open]')
 const active = () => duration() && !paused && !reduced && !blocked()
 
@@ -77,7 +77,7 @@ function render(playing=false) {
 function tick() {
   if (!active()) return
   const now = clock()
-  progress = Math.min(1, progress + Math.max(0,now-previous)*speed/duration())
+  progress = Math.min(1, progress + Math.max(0,now-previous)/duration())
   previous = now
   render(true)
   if (progress===1) show(index+1)
@@ -94,7 +94,7 @@ function sync(ending = false) {
   seek.hidden = !duration() || reduced
   if (active()) {
     const elapsed = story.scenes.slice(0,index).reduce((sum,s)=>sum+s.seconds,0)+progress*duration()
-    score?.start(elapsed/speed)
+    score?.start(elapsed)
     frame = requestAnimationFrame(tick)
   } else if (!ending) score?.stop()
 }
@@ -111,7 +111,7 @@ function show(target:number, at = 0) {
   updatePlayLabel()
   nav.hidden = index<0 || index===story.scenes.length-1
   get('position').textContent = `${index+1} / ${story.scenes.length}`
-  stage.setAttribute('aria-label', index<0 ? 'Rewind' : `Scene ${index+1} of ${story.scenes.length}`)
+  stage.setAttribute('aria-label', index<0 ? document.title : `Scene ${index+1} of ${story.scenes.length}`)
   if (focus && (!document.activeElement?.matches('nav button, nav input') || nav.hidden || !duration())) stage.focus({preventScroll:true})
   render()
   const entering = index>=0 && !blocked() && !paused && at===0
@@ -123,11 +123,86 @@ function show(target:number, at = 0) {
   }
 }
 
-function load(value:Story) {
+const about = document.querySelector<HTMLDialogElement>('#about')!
+const create = document.querySelector<HTMLDialogElement>('#create')!
+get('how').textContent = get('about-heading').textContent = `How ${document.title} Works`
+get('how').onclick = ()=>about.showModal()
+
+const sharing = document.querySelector<HTMLDialogElement>('#sharing')!
+const manualLink = document.querySelector<HTMLInputElement>('#manual-link')!
+const nativeShare = get('native-share')
+const status = get('share-status')
+let shareUrl = ''
+get('share').onclick = ()=>{
+  if (!shareUrl) return
+  get('sharing-heading').textContent = `Share ${document.title}`
+  get('share-description').textContent = story.publicExample
+    ? `This link shares only the ${story.n} public breaches in the demo. It includes no personal information.`
+    : `The link includes only breach identifiers, not your name, email address or personal records.
+       Anyone with the link can see ${story.n===1?'this breach':`all ${story.n} breaches`} and forward it.
+       The selection could identify you. You can't revoke the link.`
+  get('share-list').textContent = story.matches.map(({title})=>title).join(', ')
+  nativeShare.hidden = typeof navigator.share!=='function' || navigator.canShare?.({url:shareUrl})===false
+  status.textContent = ''
+  manualLink.hidden = true
+  sharing.showModal()
+  sharing.scrollTop = 0
+}
+sharing.onclose = ()=>{
+  manualLink.value = ''
+  get('share-list').replaceChildren()
+}
+function platform(id:string,endpoint:string,params:(url:string)=>Record<string,string>) {
+  get(`share-${id}`).onclick = ()=>{
+    const query = new URLSearchParams(params(shareUrl))
+    window.open(`${endpoint}?${query}`,'_blank','noopener,noreferrer')
+  }
+}
+const message = (url:string)=>({text:`${document.title} ${url}`})
+platform('x','https://twitter.com/intent/tweet',url=>({text:document.title,url}))
+platform('bluesky','https://bsky.app/intent/compose',message)
+platform('facebook','https://www.facebook.com/sharer/sharer.php',url=>({u:url}))
+platform('linkedin','https://www.linkedin.com/sharing/share-offsite/',url=>({url}))
+platform('threads','https://www.threads.com/intent/post',message)
+platform('reddit','https://www.reddit.com/submit',url=>({url,title:document.title}))
+platform('whatsapp','https://wa.me/',message)
+platform('telegram','https://t.me/share/url',url=>({url,text:document.title}))
+nativeShare.onclick = async()=>{
+  try {
+    await navigator.share({title:document.title,url:shareUrl})
+    sharing.close()
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name==='AbortError'))
+      status.textContent = 'Sharing is unavailable. Copy the link instead.'
+  }
+}
+get('copy-link').onclick = async()=>{
+  manualLink.hidden = true
+  try {
+    await navigator.clipboard.writeText(shareUrl)
+    status.textContent = 'Link copied.'
+  } catch {
+    status.textContent = 'Copy the selected link manually.'
+    manualLink.value = shareUrl
+    manualLink.hidden = false
+    manualLink.select()
+  }
+  sharing.scrollTop = sharing.scrollHeight
+}
+
+function load(value:Story,sharePath='') {
   story = value
+  shareUrl = sharePath ? `${location.origin}${location.pathname}${sharePath}` : ''
+  get('share').hidden = !shareUrl
   paused = false
-  detail.querySelector('dl')!.replaceChildren()
-  get('highlights').replaceChildren()
+  for (const id of ['highlights','annual-counts','type-counts','breach-list']) get(id).replaceChildren()
+  show(-1)
+}
+
+document.querySelector<HTMLAnchorElement>('.brand')!.onclick = event=>{
+  if (!story || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  paused = false
   show(-1)
 }
 
@@ -152,6 +227,7 @@ stage.onclick = event => {
   if (!(event.target instanceof Element)) return
   switch(event.target.closest('button')?.dataset.action) {
     case 'home': show(-1); break
+    case 'create': create.showModal(); break
     case 'start': enableAudio(); paused = false; show(0); break
     case 'summary': show(story.scenes.length-1); break
     case 'references': {
@@ -162,18 +238,25 @@ stage.onclick = event => {
       break
     }
     case 'detail': {
-      const list = detail.querySelector('dl')!
+      const list = get('type-counts')
       list.replaceChildren()
       const facts = [...story.highlights]
-      if (story.years.length) facts.push('Breaches by year: '+story.years.map((year,i)=>
-        `${year}${story.asOf.startsWith(String(year))?' to date':''}: ${story.annual[i]}`).join(', ')+'.')
       if (!story.complete) facts.push('Data type information is incomplete. Counts unavailable.')
       get('highlights').replaceChildren(...facts.map(text=>{
-        const p = document.createElement('p')
-        p.textContent = text
-        return p
+        const item = document.createElement('li')
+        item.textContent = text
+        return item
       }))
-      get('highlights').append(referenceList(scene!.sources(progress)))
+      get('annual-counts').replaceChildren(...story.years.map((year,i)=>{
+        const row = document.createElement('div')
+        const term = document.createElement('dt')
+        term.textContent = `${year}${story.asOf.startsWith(String(year))?' to date':''}`
+        const count = document.createElement('dd')
+        count.textContent = String(story.annual[i])
+        row.append(term,count)
+        return row
+      }))
+      get('breach-list').replaceChildren(referenceList(scene!.sources(progress)))
       for(const [label,count] of story.ranked) {
         const term = document.createElement('dt')
         const value = document.createElement('dd')
@@ -183,6 +266,7 @@ stage.onclick = event => {
         list.append(term,value)
       }
       detail.showModal()
+      detail.scrollTop = 0
     }
   }
 }
@@ -207,15 +291,10 @@ document.onkeydown = e=>{
     pause()
   }
 }
-function motion(value:boolean) {
-  reduced = value
-  get('motion').setAttribute('aria-pressed',String(reduced))
-  get('motion').textContent = reduced?'Motion reduced':'Reduce motion'
+preference.onchange = ()=>{
+  reduced = preference.matches
   if (story) show(index,progress)
 }
-motion(reduced)
-get('motion').onclick = () => motion(!reduced)
-preference.onchange = () => motion(preference.matches)
 const soundButton = get('sound')
 function updatePlayLabel() {
   const start = stage.querySelector('.intro [data-action=start]')
@@ -262,11 +341,19 @@ soundButton.onclick = () => {
   }
   sync()
 }
-if (import.meta.env.DEV) {
-  const {setup} = await import('./dev')
-  setup(load,i=>{enableAudio(); show(i)},rate=>{speed=rate})
-} else if (!location.hash && (!location.search || new URLSearchParams(location.search).get('demo')==='logos')) {
-  load(publicDemo())
+window.addEventListener('hashchange',()=>location.reload())
+if (location.href.includes('#')) {
+  const request = new AbortController()
+  window.addEventListener('pagehide',()=>request.abort(),{once:true})
+  stage.textContent = 'Loading the public breach catalogue…'
+  const linked = await loadLink(location.hash,request.signal).catch((error:unknown)=>{
+    stage.textContent = linkMessage(error)
+    get('announce').textContent = stage.textContent
+    return null
+  })
+  if (linked) load(linked,location.hash)
+} else if (!location.search || new URLSearchParams(location.search).get('demo')==='logos') {
+  load(publicDemo(),'?demo=logos')
 } else {
   stage.textContent = 'No story selected. Visit Have I Been Pwned to check an address.'
   document.querySelector('.options')!.remove()

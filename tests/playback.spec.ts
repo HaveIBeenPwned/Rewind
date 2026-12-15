@@ -1,4 +1,89 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import { synthetic } from './synthetic'
+
+async function openHistory(page:Page,history:ReturnType<typeof synthetic>) {
+  const rows = history.map(({id,month,classes},i)=>({
+    Name:id,Title:`Example ${i+1}`,BreachDate:`${month}-01`,DataClasses:classes,IsVerified:true,
+    IsSensitive:false,IsSpamList:false,IsFabricated:false,IsRetired:false,IsMalware:false,IsStealerLog:false,
+  }))
+  await page.route('https://haveibeenpwned.com/api/v3/breaches',route=>route.fulfill({json:rows}))
+  const ids = rows.map(row=>createHash('sha256').update(row.Name).digest('base64url').slice(0,6))
+  await page.goto(`/#v1.${ids.join('')}`)
+  await page.locator('h1').waitFor()
+}
+
+test('shared links resolve locally and changing the fragment cannot leave stale results',async({page})=>{
+  const requests:string[] = []
+  await page.route('https://haveibeenpwned.com/**',route=>{
+    requests.push(route.request().url())
+    return route.fulfill({json:['Example','Adobe'].map(Name=>({
+      Name,Title:Name,BreachDate:'2021-05-01',DataClasses:['Names'],IsVerified:true,
+      IsSensitive:false,IsSpamList:false,IsFabricated:false,IsRetired:false,IsMalware:false,IsStealerLog:false,
+    }))})
+  })
+  await page.goto('/#v1.0Cn4fj')
+  await expect(page.locator('.ring i')).toHaveText('E')
+  await page.click('[data-action=start]')
+  await expect(page.locator('.latest-name')).toHaveText('Example')
+  await page.click('#skip')
+  await expect(page.locator('.summary h2')).toHaveText('1 breach')
+  await page.click('.brand')
+  await expect(page.locator('.intro .ring i')).toHaveText('E')
+  await expect(page).toHaveURL(/#v1\.0Cn4fj$/)
+  expect(requests).toEqual(['https://haveibeenpwned.com/api/v3/breaches'])
+  await page.evaluate(()=>location.hash='v1.bad')
+  await expect(page.locator('#stage')).toContainText('incomplete or unsupported')
+  await expect(page.locator('.summary')).toHaveCount(0)
+})
+
+test('a shared story restores logos and requires a deliberate sharing action',async({page})=>{
+  await page.route('https://haveibeenpwned.com/api/v3/breaches',route=>route.fulfill({json:[
+    {Name:'Adobe',Title:'Adobe Example',BreachDate:'2013-10-04',DataClasses:['Names'],IsVerified:true,
+      IsSensitive:false,IsSpamList:false,IsFabricated:false,IsRetired:false,IsMalware:false,IsStealerLog:false},
+  ]}))
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async(url:string)=>{document.body.dataset.copied=url}}})
+    Object.defineProperty(navigator,'share',{value:async(data:ShareData)=>{document.body.dataset.shared=data.url}})
+    Object.defineProperty(navigator,'canShare',{value:()=>true})
+    window.open = url=>{document.body.dataset.compose=String(url);return null}
+  })
+  await page.goto('/?unused=discard#v1.cv064H')
+  await expect(page.locator('.ring img')).toHaveAttribute('alt','Adobe Example')
+  await page.click('#how')
+  await expect(page.locator('#about')).toContainText("aren't encrypted")
+  await page.keyboard.press('Escape')
+  await page.click('#share')
+  await expect(page.locator('#share-list')).toHaveText('Adobe Example')
+  await page.click('#sharing .close')
+  expect(await page.locator('body').evaluate(body=>Object.keys(body.dataset))).toEqual([])
+  await page.click('#share')
+  const link = new URL('/#v1.cv064H',page.url()).href
+  await expect(page.locator('.networks button')).toHaveCount(8)
+  await page.click('#copy-link')
+  await expect(page.locator('body')).toHaveAttribute('data-copied',link)
+  for (const [id,key] of Object.entries({x:'url',bluesky:'text',facebook:'u',linkedin:'url',threads:'text',reddit:'url',whatsapp:'text',telegram:'url'})) {
+    await page.click(`#share-${id}`)
+    const compose = new URL((await page.locator('body').getAttribute('data-compose'))!)
+    expect(compose.searchParams.get(key)).toBe(key==='text'?`Pwned Rewind ${link}`:link)
+    expect(compose.hash).toBe('')
+  }
+  await page.click('#native-share')
+  await expect(page.locator('body')).toHaveAttribute('data-shared',link)
+})
+
+test('creating a Rewind explains the HIBP handoff before leaving the story',async({page})=>{
+  await page.goto('/')
+  for (const screen of ['intro','summary']) {
+    await page.locator(`.${screen} [data-action=create]`).press('Enter')
+    const prompt = page.getByRole('dialog',{name:'Create Your Own Rewind'})
+    await expect(prompt.getByRole('img',{name:'Rewind'})).toBeVisible()
+    await expect(prompt.getByRole('link')).toHaveAttribute('href','https://haveibeenpwned.com/')
+    await prompt.getByRole('button',{name:'Close'}).click()
+    await expect(page.locator(`.${screen} [data-action=create]`)).toBeFocused()
+    if (screen==='intro') await page.click('[data-action=summary]')
+  }
+})
 
 test('the public logo demo plays the fixed examples without external requests',async({page})=>{
   const external:string[] = []
@@ -8,27 +93,32 @@ test('the public logo demo plays the fixed examples without external requests',a
   })
   await page.goto('/?demo=logos')
   await expect(page.locator('.intro .ring img')).toHaveCount(18)
+  await page.click('#share')
+  await expect(page.locator('#share-list')).toContainText('MySpace, Last.fm, LinkedIn')
+  await page.keyboard.press('Escape')
   await page.click('[data-action=start]')
   await expect(page.locator('.companies .latest-name')).toHaveText('MySpace')
   await page.click('#skip')
   await expect(page.locator('.summary h2')).toHaveText('18 breaches')
+  await page.click('[data-action=detail]')
+  await expect(page.locator('#annual-counts dt').first()).toHaveText('2008')
+  await expect(page.locator('#annual-counts dd').first()).toHaveText('1')
+  await expect(page.locator('#breach-list li')).toHaveCount(18)
   expect(external).toEqual([])
 })
 
 test('evidence lists pair approved names and icons with one-off types and pause for reading',async({page})=>{
-  await page.goto('/')
-  await page.click('#settings')
-  const history = [
+  await openHistory(page,[
     {id:'hidden-a',month:'2020-01',classes:['Names','Passwords']},
     {id:'hidden-b',month:'2020-02',classes:['Names']},
     {id:'hidden-c',month:'2020-03',classes:['Names','Usernames']},
-  ]
-  await page.setInputFiles('#private',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(history))})
-  await page.click('#settings')
-  await page.selectOption('#jump',{label:'breadth'})
+  ])
+  await page.click('[data-action=start]')
+  for (let i=0;i<12 && !await page.locator('.breadth#stage').count();i++) await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#stage.breadth')).toBeVisible()
   const rows = page.locator('aside li')
   await expect(rows).toHaveCount(2)
-  await expect(rows.first()).toContainText('Breach 1')
+  await expect(rows.first()).toContainText('Example 1')
   await expect(rows.first().locator('span')).toHaveText('Passwords')
   await expect(rows.last().locator('span')).toHaveText('Usernames')
   await expect(page.locator('aside .class-icon')).toHaveCount(2)
@@ -91,6 +181,7 @@ test('sound starts with playback and pauses on seek, or reports unavailable with
 })
 
 test('one click runs through the question and summary without cutting off notes',async({page})=>{
+  test.setTimeout(90000)
   await page.addInitScript(()=>{
     if (typeof OscillatorNode === 'undefined') return
     const stop = OscillatorNode.prototype.stop
@@ -102,13 +193,10 @@ test('one click runs through the question and summary without cutting off notes'
     }
   })
   await page.goto('/')
-  await page.click('#settings')
-  await page.selectOption('#speed','5')
-  await page.click('#demo')
   await page.click('[data-action=start]')
-  await expect(page.locator('.question')).toBeVisible({timeout:8000})
-  await expect(page.locator('.answer')).toBeVisible()
-  await expect(page.locator('.summary')).toBeVisible({timeout:15000})
+  await expect(page.locator('.question')).toBeVisible({timeout:40000})
+  await expect(page.locator('.answer')).toBeVisible({timeout:10000})
+  await expect(page.locator('.summary')).toBeVisible({timeout:60000})
   await expect(page.locator('html')).not.toHaveAttribute('data-cut','true')
 })
 
@@ -133,7 +221,7 @@ test('pause, seek, resize, step and replay preserve the story',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await expect(seek).toHaveValue('500')
   await seek.fill('990')
-  await expect(page.locator('.growth .breadth')).toHaveText('Across 35 breaches')
+  await expect(page.locator('.growth .breadth')).toHaveText('Across 18 breaches')
   await expect(page.locator('.cloud .class-icon')).toHaveCount(6)
   await seek.fill('500')
   expect(await page.locator('.growth').textContent()).toBe(text)
@@ -141,8 +229,8 @@ test('pause, seek, resize, step and replay preserve the story',async({page})=>{
   await expect(page.locator('.companies')).toBeVisible()
   await page.click('#skip')
   await page.click('[data-action=detail]')
-  await expect(page.locator('#detail dt').first()).toHaveText('Email addresses')
-  await expect(page.locator('#detail dt .class-icon')).toHaveCount(await page.locator('#detail dt').count())
+  await expect(page.locator('#type-counts dt').first()).toHaveText('Email addresses')
+  await expect(page.locator('#type-counts dt .class-icon')).toHaveCount(await page.locator('#type-counts dt').count())
   await page.keyboard.press('Escape')
   await page.click('[data-action=start]')
   await expect(page.locator('.companies')).toBeVisible()
@@ -151,8 +239,7 @@ test('pause, seek, resize, step and replay preserve the story',async({page})=>{
 
 test('reduced motion exposes settled scenes across screen sizes',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
-  await page.goto('/')
-  await page.locator('h1').waitFor()
+  await openHistory(page,synthetic(35))
   await page.evaluate(()=>document.fonts.ready)
   for (const scene of ['intro','companies','growth','first','question','answer','race','change','breadth','span','record','summary']) {
     await expect(page.locator(`#stage.${scene}`)).toBeVisible()
@@ -188,13 +275,10 @@ test('keyboard soundtrack selection stays inside a narrow viewport without chang
   await expect(page.locator('.intro')).toBeVisible()
 })
 
-test('unavailable catalogue does not replace the current story with zero',async({page})=>{
+test('unavailable catalogue does not present a zero-match story',async({page})=>{
   await page.route('https://haveibeenpwned.com/api/v3/breaches',route=>route.fulfill({status:503}))
-  await page.goto('/')
-  await page.click('#settings')
-  await page.click('#api')
-  await expect(page.locator('#studio [role=status]')).toContainText('Previous story unchanged')
-  await page.keyboard.press('Escape')
-  await page.click('[data-action=summary]')
-  await expect(page.locator('.summary strong')).toHaveText('35')
+  await page.goto('/#v1.cv064H')
+  await expect(page.locator('#stage')).toContainText('Could not load the HIBP catalogue')
+  await expect(page.locator('#share')).toBeHidden()
+  await expect(page.locator('.summary')).toHaveCount(0)
 })

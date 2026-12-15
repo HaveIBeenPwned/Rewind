@@ -22,6 +22,7 @@ const paths = {
   sound:'M3 9H6L11 5V19L6 15H3ZM15 9Q18 12 15 15M18 6Q24 12 18 18',
   mute:'M3 9H6L11 5V19L6 15H3ZM16 10L21 15M21 10L16 15',
   replay:'M4 11A8 8 0 1 1 6 18M4 5V11H10', arrow:'M3 12H21M14 5L21 12L14 19',
+  summary:'M4 19V12M12 19V4M20 19V8',
 }
 export const icon = (name:keyof typeof paths) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:2}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
@@ -29,6 +30,7 @@ export const icon = (name:keyof typeof paths) =>
 const breaches = (n:number) => n===1 ? 'breach' : 'breaches'
 const types = (n:number) => n===1 ? 'data type' : 'data types'
 const note = '<p class="note">Counts describe breaches. Individual records vary.</p>'
+const createRewind = `<button data-action="create" aria-haspopup="dialog">Create Your Own Rewind ${icon('arrow')}</button>`
 const artwork = `<div class="art" aria-hidden="true">
   <div class="dial"></div><div class="orbit"></div><div class="orbit second"></div>
   <img src="/at.svg" alt=""><div class="orbit front"></div>
@@ -48,6 +50,12 @@ function yearChart(years:number[], counts?:number[], highlight=false) {
 }
 
 function logo({title,logo,dark}:Brand) {
+  if (!logo) {
+    const mark = document.createElement('i')
+    mark.title = title
+    mark.textContent = Array.from(title)[0]?.toUpperCase() ?? '?'
+    return mark
+  }
   const image = new Image()
   image.classList.toggle('dark',!!dark)
   image.src = logo
@@ -69,9 +77,9 @@ export function referenceList(rows:Reference[]) {
   list.setAttribute('aria-label','Breaches behind this figure')
   for (const {match,caption,types,shared} of rows) {
     const item = document.createElement('li')
-    if (match.brand) {
+    if (match.brand?.logo) {
       const image = logo(match.brand)
-      image.alt = ''
+      image.setAttribute('alt','')
       item.append(image)
     }
     const copy = document.createElement('div')
@@ -111,15 +119,17 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
   switch (kind) {
     case 'intro':
       stage.innerHTML = `<div class="copy"><h1>Rewind</h1>
-        <p>${story.publicExample?'Public examples.<br>What did they reveal?':'One email address.<br>How many breaches?'}</p>
+        <p>${story.publicExample?'Your breach history,<br>visualised.':personal?'One email address.<br>How many breaches?':'Shared breaches.<br>What did they reveal?'}</p>
         <div class="actions"><button class="primary" data-action="start">${icon('play')}Play story</button>
-        <button data-action="summary">View summary ${icon('arrow')}</button></div></div>${artwork}`
-      fact = `Rewind. ${el('p').innerText}`
-      if (story.publicExample && story.brands.length) {
-        const strip = logoStrip(story.brands)
+        <button data-action="summary">${icon('summary')}View summary</button>${createRewind}</div></div>${artwork}`
+      el('h1').setAttribute('aria-label',document.title)
+      fact = `${document.title}. ${el('p').innerText}`
+      if (story.brands.length) {
+        const shown = story.brands.slice(0,18)
+        const strip = logoStrip(shown)
         strip.classList.add('ring')
         Array.from(strip.children).forEach((img,i)=>{
-          const angle = i*2*Math.PI/story.brands.length
+          const angle = i*2*Math.PI/shown.length
           img.setAttribute('style',`left:${50+50*Math.cos(angle)}%;top:${50+50*Math.sin(angle)}%`)
         })
         el('.art').append(strip)
@@ -128,8 +138,8 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
     case 'companies': {
       stage.innerHTML = `<div class="copy"><p class="when"></p><h2><strong></strong> <span></span></h2>
         <p class="latest-name"></p></div>`
-      const wall = logoStrip(story.brands)
-      const named = story.brands.length>0
+      const named = story.brands.length>0 && story.brands.length<=18
+      const wall = logoStrip(named?story.brands:[])
       if (!named) {
         wall.classList.add('anonymous')
         wall.append(...batches.map(()=>document.createElement('i')))
@@ -148,7 +158,7 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
         el('strong').textContent = String(size)
         el('h2 span').textContent = breaches(size)
         el('.when').textContent = month ? date(month) : 'Date unavailable'
-        el('.latest-name').textContent = brands.length ? brands.map(b=>b.title).join(' · ') : 'Company names unavailable'
+        el('.latest-name').textContent = brands.length ? brands.map(b=>b.title).join(', ') : 'Company names unavailable'
         const arrived = named ? batches.slice(0,i+1).reduce((sum,b)=>sum+b.brands.length,0) : i+1
         Array.from(wall.children).forEach((item,j)=>{
           item.classList.toggle('arrived',j<arrived)
@@ -350,12 +360,17 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
       const calendar = years.length > 1 && years.at(-1)!-years[0]<60
         ? Array.from({length:years.at(-1)!-years[0]+1},(_,i)=>years[0]+i) : []
       const chart = calendar.length ? yearChart(calendar,calendar.map(year=>story.annual[years.indexOf(year)] ?? 0)) : ''
-      stage.innerHTML = `<div class="centre"><p>${story.publicExample?'Public examples':personal?'Your Rewind':'Shared Rewind'} · as of ${date(story.asOf)}</p>
-        ${n ? `<h2><strong>${n}</strong> ${breaches(n)}</h2>${chart}<p>${span}</p><p>${breadth}${record?` · ${record}`:''}</p>${note}`
+      stage.innerHTML = `<div class="centre"><p class="snapshot">As of ${date(story.asOf)}</p>
+        ${n ? `<div><h2><strong>${n}</strong> ${breaches(n)}</h2><p>${span}</p></div>
+          ${chart}
+          <div class="recap">
+            <span>${story.complete?`<b>${ranked.length}</b> ${types(ranked.length)}`:breadth}</span>
+            ${record?`<span><b>${streak}</b> years in a row</span>`:''}
+          </div>`
           : `<h2>${fact}</h2><p>This doesn't rule out exposure elsewhere.</p>`}
         <div class="actions"><button class="primary" data-action="${story.scenes.length===1?'home':'start'}">${icon('replay')}${story.scenes.length===1?'Back':'Replay'}</button>
         ${n?'<button data-action="detail">Full breakdown</button>':''}
-        <a href="https://haveibeenpwned.com/">Check an address ↗</a></div></div>`
+        ${createRewind}</div></div>`
       break
     }
   }
