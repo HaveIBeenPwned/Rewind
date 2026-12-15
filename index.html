@@ -70,6 +70,12 @@
       <a href="https://haveibeenpwned.com/TermsOfUse" target="_blank" rel="noopener noreferrer">Terms of use</a>
     </div>
   </footer>
+  <dialog id="catalogue-request" aria-labelledby="catalogue-heading">
+    <form method="dialog"><button class="close">Cancel</button></form>
+    <h2 id="catalogue-heading">All HIBP breaches</h2>
+    <p id="catalogue-status" role="status"></p>
+    <button id="catalogue-retry" hidden>Try again</button>
+  </dialog>
   <dialog id="create" aria-labelledby="create-heading">
     <form method="dialog"><h2 id="create-heading">Create Your Own Rewind</h2><button class="close" aria-label="Close">×</button></form>
     <p>The button below takes you to Have I Been Pwned (HIBP).</p>

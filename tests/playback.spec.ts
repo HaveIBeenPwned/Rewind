@@ -85,6 +85,55 @@ test('creating a Rewind explains the HIBP handoff before leaving the story',asyn
   }
 })
 
+test('scrolling the catalogue counts keeps playback running',async({page})=>{
+  await page.route('https://haveibeenpwned.com/api/v3/breaches',route=>route.fulfill({json:[{
+    Name:'Example',Title:'Example',BreachDate:'2020-01-01',
+    DataClasses:Array.from({length:40},(_,i)=>`Type ${i}`),
+  }]}))
+  await page.goto('/')
+  await page.click('[data-action=catalogue]')
+  await page.locator('.catalogue-counts').evaluate(list=>new Promise<void>(resolve=>{
+    list.addEventListener('scroll',()=>resolve(),{once:true})
+    list.scrollTop = 200
+  }))
+  const seek = page.locator('#seek')
+  const position = Number(await seek.inputValue())
+  await expect.poll(async()=>Number(await seek.inputValue())).toBeGreaterThan(position)
+})
+
+test('all breaches retries, seeks by month and returns to the original story',async({page})=>{
+  let requests = 0
+  await page.route('https://haveibeenpwned.com/api/v3/breaches',route=>{
+    if (++requests===1) return route.fulfill({status:503})
+    return route.fulfill({json:[
+      {Name:'123RF',Title:'Third',BreachDate:'2022-01-01',DataClasses:['Names','Passwords']},
+      {Name:'A',Title:'First',BreachDate:'2020-01-01',DataClasses:['Names','Names']},
+      {Name:'B',Title:'Second',BreachDate:'2020-01-03',DataClasses:['Names']},
+    ]})
+  })
+  await page.goto('/')
+  await page.click('[data-action=catalogue]')
+  await page.click('#catalogue-retry')
+  await expect(page.locator('#share')).toBeHidden()
+  const seek = page.locator('#seek')
+  await seek.fill('1000')
+  await expect(page.locator('.reel span')).toHaveText(['First','Second','Third'])
+  await expect(page.locator('.reel img')).toHaveAttribute('alt','Third')
+  await expect.poll(()=>page.locator('.reel img').evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await expect(page.locator('.catalogue-counts dd')).toHaveText(['3','1'])
+  await seek.fill('100')
+  await expect(page.locator('.reel span')).toHaveText(['First'])
+  await expect(page.locator('.catalogue-counts dd:visible')).toHaveText(['2'])
+  await page.click('#skip')
+  await expect(page.locator('.summary h2')).toHaveText('3 breaches')
+  await page.click('[data-action=start]')
+  await expect(page.locator('.catalogue')).toBeVisible()
+  await page.click('#prev')
+  await expect(page.locator('.intro .ring img')).toHaveCount(18)
+  await expect(page.locator('#share')).toBeVisible()
+  expect(requests).toBe(2)
+})
+
 test('the public logo demo plays the fixed examples without external requests',async({page})=>{
   const external:string[] = []
   page.on('request',request=>{

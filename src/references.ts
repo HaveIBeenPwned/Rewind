@@ -49,6 +49,7 @@ export function references(story:Story, scene:Scene, early=false):Reference[] {
     case 'growth':
     case 'summary': return matches.map(match=>({match,types:match.classes ?? undefined,
       caption:match.classes===null?'Data types unavailable':undefined}))
+    case 'catalogue':
     case 'companies': return []
   }
 }

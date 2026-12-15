@@ -89,8 +89,8 @@ footer button { gap:7px; color:#c8e5f8 }
 .legal a+a::before { content:""; height:1em; width:1px; background:#a2d8ff50; margin:0 1.1vw }
 .legal a:hover { text-decoration:underline; text-underline-offset:.25em }
 #about p a { display:inline; color:var(--ice); text-decoration:underline }
-#share { color:#94e6ff; gap:6px; padding-inline:1em; background:#1d72a733; border:1px solid #82e8ff55; border-radius:24px }
-#share:hover { color:white; background:#1d72a780 }
+footer #share { color:#94e6ff; gap:6px; padding-inline:1em; background:#1d72a733; border:1px solid #82e8ff55; border-radius:24px }
+footer #share:hover { color:white; background:#1d72a780 }
 :is(#sharing,#create) {
   width:36rem; max-width:94vw; padding:clamp(16px,4vw,30px); max-height:92dvh;
   background:linear-gradient(155deg,#123451,#091b2b 60%); border-color:#81cbff42;
@@ -314,7 +314,8 @@ sup { color:#6ceaff; font-size:.53em; margin-left:.24em; font-variant-numeric:ta
 }
 .references li { display:flex; align-items:center; gap:.75em; padding:.6em 0; min-width:0 }
 .references li+li { border-top:1px solid #a9deff30 }
-.references img { width:2.25em; height:2.25em; flex:none }
+.references li > :is(img,i) { width:2.25em; height:2.25em; flex:none }
+.references li > i,.reel i { background:#c8e5f8; border-radius:27% }
 .references small { color:#c8e5f8; margin-left:.7em; display:inline-block }
 .references li > div > div { display:flex; flex-wrap:wrap; gap:.35em 1em; margin-top:.3em }
 .references span { display:inline-flex; align-items:center; gap:.45em; max-width:100%; font-size:.9em }
@@ -362,14 +363,63 @@ aside button svg { width:1em }
 [data-action=create] svg { width:1em }
 .intro .actions {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch;
-  max-width:24em; gap:clamp(8px,1vw,16px);
+  max-width:24em; gap:clamp(8px,1vw,16px); container-type:inline-size;
 }
 .intro .actions button {
   border-radius:100px; padding:.8em .35em; gap:.45em; font-weight:700;
 }
 .intro .actions svg { height:1em; flex:none }
 .intro [data-action=summary] { border:1px solid #a2d8ff80; background:#152b3980 }
-.intro [data-action=create] { grid-column:1 / -1; background:#1d72a740; color:#a6eaff }
+.secondary-actions {
+  grid-column:1 / -1; display:grid; grid-template-columns:1.7fr 2.1fr 1fr;
+  font-size:max(.8rem,.82em); color:#a6d9f5;
+}
+.intro .secondary-actions button {
+  position:relative; padding:.25em .4em; font-weight:500; color:inherit; text-wrap:balance;
+}
+.secondary-actions button+button::before {
+  content:""; position:absolute; left:0; width:1px; height:1.1em; background:#a2d8ff50;
+}
+.intro [data-action=create] svg { display:none }
+@container (max-width:380px) {
+  .secondary-actions { grid-template-columns:1.7fr 2.3fr .85fr; font-size:.8rem }
+  .intro .secondary-actions button { padding-inline:.2em }
+  .secondary-actions #share svg { display:none }
+}
+#catalogue-retry { color:var(--ice); text-decoration:underline }
+.catalogue { gap:6vw; font-variant-numeric:tabular-nums }
+.chronicle,.tally { width:45%; min-width:0 }
+.chronicle p,.tally h3 { font-size:clamp(1rem,1.8vw,2rem); color:#c8e5f8 }
+.chronicle h2 { font-size:clamp(2rem,min(6vw,9dvh),6rem); padding:.08em 0; white-space:nowrap }
+.chronicle h2 span { margin-left:.22em; font-size:.5em; letter-spacing:-.025em; color:#a9deff }
+.chronicle .period { color:var(--ice); font-weight:700 }
+.reel {
+  position:relative; overflow:hidden; height: min(29dvh,12.4em); margin-top:.65em;
+  font-size:clamp(1rem,1.7vw,2rem); mask-image:linear-gradient(transparent,#000 65%);
+}
+.reel > div { position:absolute; bottom:0; width:100%; display:block; margin:0 }
+.reel > div > div { display:flex; align-items:center; gap:.55em; height:1.55em }
+.reel span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.reel .logos :is(img,i) { flex:none; width:1.28em; height:1.28em; padding:.12em }
+.tally h3 { display:flex; align-items:baseline; justify-content:space-between; margin:0 0 .45em }
+.tally small { font-size:.72em; font-weight:500 }
+.catalogue-counts {
+  display:flex; flex-direction:column; height:49dvh; overflow:auto; margin:0; gap:.3em;
+  scrollbar-width:thin; scrollbar-color:#78cfff60 transparent; overflow-anchor:none;
+  font-size:clamp(1rem,1.35vw,1.45rem);
+}
+.catalogue-counts > div {
+  display:flex; align-items:center; justify-content:space-between; gap:1em;
+  padding:.65em .5em; position:relative; border-bottom:1px solid #c8e5f81c;
+}
+.catalogue-counts > div::before {
+  content:""; position:absolute; inset:0; background:linear-gradient(100deg,#1d72a745,#54deff35);
+  transform-origin:left; transform:scaleX(var(--share)); transition:transform .16s ease-out;
+}
+.catalogue-counts dt { display:flex; align-items:center; overflow-wrap:anywhere; position:relative }
+.catalogue-counts .class-icon { flex:none }
+.catalogue-counts dd { margin:0; position:relative }
+.catalogue-counts dd,.catalogue-counts dt { line-height:1.25 }
 .intro .actions button:not(.primary):hover { background:#1d72a780; color:white; text-decoration:none }
 nav {
   width:min(100%,640px); gap:16px; margin:0 auto 1vh;
@@ -438,7 +488,7 @@ dialog button,dialog input { font-size:1rem; margin-bottom:6px }
   .legal { margin:0; width:100%; justify-content:center }
   .legal a+a::before { margin:0 2vw }
   footer a,footer button { min-height:36px }
-  #share { padding-inline:.7em }
+  footer #share { padding-inline:.7em }
   .brand { width:min(29.5vw,124px) }
   .ring i { font-size:min(3vw,1.8dvh) }
 }
@@ -488,6 +538,13 @@ dd { color:var(--ice); font-weight:700 }
   .art { width:min(66vw,36dvh); order:-1 }
   .copy { width:100%; text-align:center; padding:0 }
   .intro .actions { margin-inline:auto }
+  .chronicle,.tally { width:min(100%,32rem) }
+  .chronicle { text-align:center }
+  .chronicle h2 { font-size:min(12vw,6dvh) }
+  .reel { height:11dvh; margin-top:.25em }
+  .reel > div > div { justify-content:center }
+  .catalogue-counts { height:27dvh }
+  .catalogue-counts > div { padding-block:.45em }
   h1 { font-size:min(24vw,12dvh) }
   .intro p { font-size:clamp(1.32rem,min(7vw,3.7dvh),2.2rem) }
   .actions { justify-content:center; gap:4vw; font-size:clamp(.9rem,3.9vw,1.18rem); margin-top:3vh }
@@ -531,6 +588,8 @@ dd { color:var(--ice); font-weight:700 }
   .centre { gap:2vh }
 }
 @media (max-height:510px) and (orientation:landscape) {
+  .reel { height:21dvh }
+  .catalogue-counts { height:40dvh }
   body { padding-block:4px }
   #stage { padding:5px 0 }
   .art { max-width:56dvh }

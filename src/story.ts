@@ -1,5 +1,5 @@
 export type Entry = { id: string; month: string | null; classes: string[] | null }
-export type Audience = 'owner' | 'recipient'
+export type Audience = 'owner' | 'recipient' | 'catalogue'
 export type Brand = { title:string; logo?:string; dark?:boolean }
 type Insight =
   | { kind:'change'; name:string; first:number; latest:number; width:number }
@@ -9,7 +9,7 @@ type Insight =
   | { kind:'span'; length:number; first:string; latest:string }
   | { kind:'overlap'; common:number; total:number }
   | { kind:'clusters'; grouped:number; months:number; total:number }
-export type Scene = { seconds:number } & (Insight | { kind:'companies' | 'first' | 'question' | 'answer' | 'growth' | 'race' | 'record' | 'summary' })
+export type Scene = { seconds:number } & (Insight | { kind:'companies' | 'first' | 'question' | 'answer' | 'growth' | 'race' | 'record' | 'summary' | 'catalogue' })
 
 const monthIndex = (month:string) => Number(month.slice(0,4))*12 + Number(month.slice(5))-1
 export const displayMonth = (month:string) => new Date(`${month}-01T00:00Z`).toLocaleDateString('en-AU',{month:'long', year:'numeric',timeZone:'UTC'})
@@ -80,7 +80,7 @@ export function plan(raw: unknown, asOf: string, audience: Audience = 'owner', a
   const events = normalise(raw)
   const brands = events.flatMap(event=>{
     const brand = approved.get(event.id)
-    return brand && (brand.logo===undefined || /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(brand.logo)) ? [{...brand,id:event.id}] : []
+    return brand && (brand.logo===undefined || /^data:image\/(?:png|webp);base64,[a-z0-9+/]+=*$/i.test(brand.logo)) ? [{...brand,id:event.id}] : []
   })
   const n = events.length
   const byId = new Map(brands.map(brand=>[brand.id,brand]))
@@ -143,7 +143,7 @@ export function plan(raw: unknown, asOf: string, audience: Audience = 'owner', a
       extras.push({kind:'span',length:monthIndex(latest)-monthIndex(first),first,latest})
     }
   }
-  const scenes: Scene[] = []
+  let scenes: Scene[] = []
   if (n) scenes.push({kind:'companies',seconds:n===1 ? 3 : n<10 ? 5 : 9})
   if (n) scenes.push({kind:'growth',seconds:!ranked.length ? 3 : n === 1 ? 6 : n < 10 ? 7 : n < 25 ? 9 : 12})
   if (n && dated) scenes.push({kind:'first',seconds:4})
@@ -155,16 +155,20 @@ export function plan(raw: unknown, asOf: string, audience: Audience = 'owner', a
   const total = scenes.reduce((sum,s)=>sum+s.seconds,0)
   const scale = total ? Math.min(60/total,1.6) : 1
   for (const scene of scenes) scene.seconds = Math.round(scene.seconds*scale*10)/10
+  if (audience==='catalogue') scenes = [{kind:'catalogue',seconds:60}]
   scenes.push({kind:'summary',seconds:0})
   const batches: { size: number; month:string|null; totals: Map<string,number>; brands: Brand[] }[] = []
   if (n) {
-    const step = Math.ceil(n / 40)
+    const step = audience==='catalogue' ? 1 : Math.ceil(n / 40)
+    const totals = new Map<string,number>()
     for (let i=0; i<n;) {
       const start = i
       i = Math.min(n, i+step)
       while (i<n && events[i-1].month === events[i].month) i++
-      const ids = new Set(events.slice(start,i).map(e=>e.id))
-      batches.push({size:i, month:events[i-1].month, totals:counts(events.slice(0,i)),brands:brands.filter(b=>ids.has(b.id))})
+      const arrivals = events.slice(start,i)
+      for (const [name,count] of counts(arrivals)) totals.set(name,(totals.get(name) ?? 0)+count)
+      const batchBrands = arrivals.flatMap(e=>byId.get(e.id) ?? [])
+      batches.push({size:i, month:events[i-1].month, totals:new Map(totals),brands:batchBrands})
     }
   }
   const evidence = [

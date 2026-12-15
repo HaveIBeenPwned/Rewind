@@ -2,9 +2,23 @@ import { expect, test } from 'vitest'
 import { catalogue, plan } from '../src/story'
 import { synthetic } from './synthetic'
 import { references } from '../src/references'
-import { loadLink, resolveStory, storyFragment } from '../src/links'
+import { catalogueStory, loadLink, resolveStory, storyFragment } from '../src/links'
 
 const asOf = '2026-12'
+
+test('the full catalogue covers every title and counts each class once per breach in monthly groups',()=>{
+  const rows = synthetic(1200).map(({id,month,classes})=>({
+    Name:id,Title:`Example ${id}`,BreachDate:`${month}-01`,DataClasses:[...classes,'Email addresses'],
+  }))
+  const story = catalogueStory(rows.reverse(),asOf)
+  expect(story.scenes).toEqual([{kind:'catalogue',seconds:60},{kind:'summary',seconds:0}])
+  expect(story.batches.map(b=>b.month)).toEqual(story.months)
+  expect(story.batches.flatMap(b=>b.brands.map(brand=>brand.title))).toEqual(story.matches.map(m=>m.title))
+  for (const batch of story.batches) expect(batch.totals.get('Email addresses')).toBe(batch.size)
+  expect(story.batches.at(-1)?.totals).toEqual(new Map(story.ranked))
+  expect(()=>catalogueStory([],asOf)).toThrow(/unavailable/)
+  expect(()=>catalogueStory([...rows,{...rows[0],DataClasses:null}],asOf)).toThrow(/incomplete/)
+})
 
 test('link IDs use the exact UTF-8 name and the first six Base64URL digest characters',async()=>{
   expect(await storyFragment(['Adobe','adobe','Tést','Evite'])).toBe('#v1.cv064H7pAhyEQXRCayZwQoC-')

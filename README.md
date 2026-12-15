@@ -35,6 +35,9 @@ Sparse histories finish sooner. Reduced motion settles each scene immediately an
 
 For a logo-led public example, open <http://127.0.0.1:5173/?demo=logos>.
 `npm run logos` refreshes the fixed public HIBP records and PNGs in `src/public-example.json`.
+`npm run logos:catalogue` uses Playwright Chromium to refresh `public/catalogue-logos.json` from the full public HIBP catalogue.
+The 60-second catalogue and linked stories load the same local pack, never individual logo URLs.
+New breaches use initials until the next refresh.
 These examples are unrelated to any individual. The marks belong to their respective owners.
 The browser makes no company-specific requests.
 

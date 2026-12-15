@@ -2,7 +2,7 @@ import type { Story } from './story'
 import { classIcon, draw, icon, referenceList } from './scenes'
 import { Score } from './audio'
 import { publicDemo } from './public-demo'
-import { linkMessage, loadLink } from './links'
+import { linkMessage, loadCatalogue, loadLink } from './links'
 
 const get = (id:string) => document.getElementById(id)!
 const stage = get('stage')
@@ -99,8 +99,12 @@ function sync(ending = false) {
   } else if (!ending) score?.stop()
 }
 
+const share = get('share')
 function show(target:number, at = 0) {
   if (target < -1 || target >= story.scenes.length) return
+  if (target===-1) {
+    story = original
+  }
   const focus = stage.contains(document.activeElement) || nav.contains(document.activeElement)
   scene?.dispose()
   index = target
@@ -108,6 +112,9 @@ function show(target:number, at = 0) {
   announced = false
   get('announce').textContent = ''
   scene = draw(stage,story,index,reduced)
+  if (index===-1) stage.querySelector('.secondary-actions')!.append(share)
+  else get('how').after(share)
+  share.hidden = !shareUrl || story.audience==='catalogue'
   updatePlayLabel()
   nav.hidden = index<0 || index===story.scenes.length-1
   get('position').textContent = `${index+1} / ${story.scenes.length}`
@@ -133,7 +140,7 @@ const manualLink = document.querySelector<HTMLInputElement>('#manual-link')!
 const nativeShare = get('native-share')
 const status = get('share-status')
 let shareUrl = ''
-get('share').onclick = ()=>{
+share.onclick = ()=>{
   if (!shareUrl) return
   get('sharing-heading').textContent = `Share ${document.title}`
   get('share-description').textContent = story.publicExample
@@ -189,10 +196,40 @@ get('copy-link').onclick = async()=>{
   sharing.scrollTop = sharing.scrollHeight
 }
 
+let original:Story
+let catalogue:Story | undefined
+const requestDialog = document.querySelector<HTMLDialogElement>('#catalogue-request')!
+const retry = get('catalogue-retry')
+async function playCatalogue() {
+  enableAudio()
+  if (!catalogue) {
+    const request = new AbortController()
+    requestDialog.onclose = ()=>request.abort()
+    retry.hidden = true
+    get('catalogue-status').textContent = 'Loading the public breach catalogue…'
+    if (!requestDialog.open) requestDialog.showModal()
+    try {
+      const result = await loadCatalogue(request.signal)
+      if (request.signal.aborted || !requestDialog.open) return
+      catalogue = result
+    } catch (error) {
+      if (request.signal.aborted) return
+      get('catalogue-status').textContent = linkMessage(error)
+      retry.hidden = false
+      return
+    }
+    requestDialog.close()
+  }
+  story = catalogue
+  paused = false
+  show(0)
+}
+retry.onclick = playCatalogue
+
 function load(value:Story,sharePath='') {
+  original = value
   story = value
   shareUrl = sharePath ? `${location.origin}${location.pathname}${sharePath}` : ''
-  get('share').hidden = !shareUrl
   paused = false
   for (const id of ['highlights','annual-counts','type-counts','breach-list']) get(id).replaceChildren()
   show(-1)
@@ -228,6 +265,7 @@ stage.onclick = event => {
   switch(event.target.closest('button')?.dataset.action) {
     case 'home': show(-1); break
     case 'create': create.showModal(); break
+    case 'catalogue': void playCatalogue(); break
     case 'start': enableAudio(); paused = false; show(0); break
     case 'summary': show(story.scenes.length-1); break
     case 'references': {

@@ -27,7 +27,9 @@ function parse(fragment:string) {
   return ids
 }
 
-export async function resolveStory(ids:string[],raw:unknown) {
+type Logos = Map<string,Pick<Brand,'logo'|'dark'>>
+
+export async function resolveStory(ids:string[],raw:unknown,logos:Logos=approved) {
   if (!Array.isArray(raw) || !raw.length || raw.some(row=>typeof row?.Name!=='string' || !row.Name.trim()))
     throw Error('Invalid catalogue.')
   const keys = await Promise.all(raw.map(row=>breachId(row.Name)))
@@ -43,13 +45,24 @@ export async function resolveStory(ids:string[],raw:unknown) {
       row.IsMalware,row.IsStealerLog].some(flag=>flag!==false))
       throw new LinkError('This link includes a breach unavailable for public sharing.')
     if (typeof row.Title!=='string' || !row.Title.trim()) throw Error('Missing breach title.')
-    selected.set(row.Name,{...approved.get(row.Name),title:row.Title})
+    selected.set(row.Name,{...logos.get(row.Name),title:row.Title})
   }
   return plan(catalogue(raw,[...selected.keys()]),new Date().toISOString().slice(0,7),'recipient',selected)
 }
 
-export async function loadLink(fragment:string,signal:AbortSignal) {
-  const ids = parse(fragment)
+export function catalogueStory(raw:unknown,asOf:string,logos:Logos=approved) {
+  if (!Array.isArray(raw) || !raw.length) throw new LinkError('The public catalogue is empty or unavailable.')
+  const brands = new Map<string,Brand>()
+  for (const row of raw) {
+    if (typeof row?.Name!=='string' || !row.Name.trim() || typeof row.Title!=='string' || !row.Title.trim() ||
+        !row.BreachDate || !Array.isArray(row.DataClasses) || brands.has(row.Name))
+      throw new LinkError('The public catalogue is incomplete. Please try again later.')
+    brands.set(row.Name,{...logos.get(row.Name),title:row.Title})
+  }
+  return plan(catalogue(raw,[...brands.keys()]),asOf,'catalogue',brands)
+}
+
+async function fetchCatalogue(signal:AbortSignal):Promise<unknown> {
   const response = await fetch('https://haveibeenpwned.com/api/v3/breaches',{
     signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
   })
@@ -58,7 +71,36 @@ export async function loadLink(fragment:string,signal:AbortSignal) {
     if (retry) throw new LinkError(`Catalogue unavailable. Retry after ${/^\d+$/.test(retry)?`${retry} seconds`:retry}.`)
     throw Error(`Catalogue unavailable (${response.status}).`)
   }
-  return resolveStory(ids,await response.json())
+  return response.json()
+}
+
+async function loadLogos(signal:AbortSignal):Promise<Logos> {
+  try {
+    const response = await fetch('/catalogue-logos.json',{signal,referrerPolicy:'no-referrer'})
+    if (!response.ok) throw Error('Logo pack unavailable')
+    const pack:Record<string,Required<Pick<Brand,'logo'|'dark'>>> = await response.json()
+    const logos:Logos = new Map(approved)
+    for (const [name,mark] of Object.entries(pack)) {
+      if (!logos.has(name) && typeof mark?.logo==='string' && /^data:image\/webp;base64,[a-z0-9+/]+=*$/i.test(mark.logo))
+        logos.set(name,{logo:mark.logo,dark:mark.dark===true})
+    }
+    return logos
+  } catch (error) {
+    if (signal.aborted) throw error
+    console.warn('Catalogue logos unavailable. Using bundled examples and initials.')
+    return approved
+  }
+}
+
+export async function loadLink(fragment:string,signal:AbortSignal) {
+  const ids = parse(fragment)
+  const [rows,logos] = await Promise.all([fetchCatalogue(signal),loadLogos(signal)])
+  return resolveStory(ids,rows,logos)
+}
+
+export async function loadCatalogue(signal:AbortSignal) {
+  const [rows,logos] = await Promise.all([fetchCatalogue(signal),loadLogos(signal)])
+  return catalogueStory(rows,new Date().toISOString().slice(0,7),logos)
 }
 
 export function linkMessage(error:unknown) {

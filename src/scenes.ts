@@ -3,6 +3,7 @@ import { describe, displayMonth as date, type Brand, type Story } from './story'
 import type { Score } from './audio'
 import icons from './class-icons.json'
 import { references, type Reference } from './references'
+import { drawCatalogue } from './catalogue'
 
 const classIcons = new Map(Object.entries(icons.classes))
 export function classIcon(name:string) {
@@ -49,8 +50,8 @@ function yearChart(years:number[], counts?:number[], highlight=false) {
   return `<div class="years ${counts?'history':'run'}">${columns.join('')}</div>`
 }
 
-function logo({title,logo,dark}:Brand) {
-  if (!logo) {
+function logo({title,logo:src,dark}:Brand) {
+  if (!src) {
     const mark = document.createElement('i')
     mark.title = title
     mark.textContent = Array.from(title)[0]?.toUpperCase() ?? '?'
@@ -58,9 +59,9 @@ function logo({title,logo,dark}:Brand) {
   }
   const image = new Image()
   image.classList.toggle('dark',!!dark)
-  image.src = logo
+  image.src = src
   image.alt = image.title = title
-  image.onerror = () => image.replaceWith(document.createTextNode(image.alt))
+  image.onerror = () => image.replaceWith(logo({title}))
   return image
 }
 
@@ -77,7 +78,7 @@ export function referenceList(rows:Reference[]) {
   list.setAttribute('aria-label','Breaches behind this figure')
   for (const {match,caption,types,shared} of rows) {
     const item = document.createElement('li')
-    if (match.brand?.logo) {
+    if (match.brand) {
       const image = logo(match.brand)
       image.setAttribute('alt','')
       item.append(image)
@@ -121,7 +122,9 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
       stage.innerHTML = `<div class="copy"><h1>Rewind</h1>
         <p>${story.publicExample?'Your breach history,<br>visualised.':personal?'One email address.<br>How many breaches?':'Shared breaches.<br>What did they reveal?'}</p>
         <div class="actions"><button class="primary" data-action="start">${icon('play')}Play story</button>
-        <button data-action="summary">${icon('summary')}View summary</button>${createRewind}</div></div>${artwork}`
+        <button data-action="summary">${icon('summary')}View summary</button>
+        <div class="secondary-actions"><button data-action="catalogue">All HIBP breaches</button>${createRewind}</div>
+        </div></div>${artwork}`
       el('h1').setAttribute('aria-label',document.title)
       fact = `${document.title}. ${el('p').innerText}`
       if (story.brands.length) {
@@ -134,6 +137,10 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
         })
         el('.art').append(strip)
       }
+      break
+    case 'catalogue':
+      fact = `All ${n} breaches in the public HIBP catalogue. ${ranked.length} data types.`
+      update = drawCatalogue(stage,story,classIcon,logo)
       break
     case 'companies': {
       stage.innerHTML = `<div class="copy"><p class="when"></p><h2><strong></strong> <span></span></h2>
@@ -360,7 +367,7 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
       const calendar = years.length > 1 && years.at(-1)!-years[0]<60
         ? Array.from({length:years.at(-1)!-years[0]+1},(_,i)=>years[0]+i) : []
       const chart = calendar.length ? yearChart(calendar,calendar.map(year=>story.annual[years.indexOf(year)] ?? 0)) : ''
-      stage.innerHTML = `<div class="centre"><p class="snapshot">As of ${date(story.asOf)}</p>
+      stage.innerHTML = `<div class="centre"><p class="snapshot">${story.audience==='catalogue'?'All HIBP breaches · ':''}As of ${date(story.asOf)}</p>
         ${n ? `<div><h2><strong>${n}</strong> ${breaches(n)}</h2><p>${span}</p></div>
           ${chart}
           <div class="recap">
@@ -370,7 +377,7 @@ export function draw(stage:HTMLElement, story:Story, index:number, reduced:boole
           : `<h2>${fact}</h2><p>This doesn't rule out exposure elsewhere.</p>`}
         <div class="actions"><button class="primary" data-action="${story.scenes.length===1?'home':'start'}">${icon('replay')}${story.scenes.length===1?'Back':'Replay'}</button>
         ${n?'<button data-action="detail">Full breakdown</button>':''}
-        ${createRewind}</div></div>`
+        ${story.audience==='catalogue'?'<button data-action="home">Back to start</button>':createRewind}</div></div>`
       break
     }
   }

@@ -5,6 +5,7 @@
   "scripts": {
     "icons": "node scripts/cache-icons.mjs",
     "logos": "node scripts/cache-example.mjs",
+    "logos:catalogue": "node scripts/cache-catalogue-logos.mjs",
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
