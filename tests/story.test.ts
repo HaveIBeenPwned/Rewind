@@ -43,6 +43,21 @@ test('resolution rejects partial, restricted and colliding selections without bl
   expect(story.matches.map(m=>m.title)).toEqual(['Title: Example'])
 })
 
+test('personalised stories omit only sensitive and retired breaches before counting',async()=>{
+  const base = {BreachDate:'2020-01-01',IsSensitive:false,IsRetired:false,DataClasses:['Names']}
+  const rows = [
+    {Name:'Unverified',IsVerified:false},{Name:'Spam',IsSpamList:true},{Name:'Fabricated',IsFabricated:true},
+    {Name:'Malware',IsMalware:true},{Name:'Logs',IsStealerLog:true},
+    {Name:'Sensitive',IsSensitive:true,DataClasses:['Passwords']},{Name:'Retired',IsRetired:true},
+  ].map(row=>({...base,...row,Title:row.Name}))
+  const ids = (await storyFragment(rows.map(row=>row.Name))).slice(4).match(/.{6}/g)!
+  const story = await resolveStory(ids,rows)
+  expect(story.ranked).toEqual([['Names',5]])
+  expect(story.fragment).toBe(`#v1.${ids.slice(0,5).join('')}`)
+  await expect(resolveStory(ids.slice(5),rows)).rejects.toThrow(/unavailable/)
+  expect(catalogueStory(rows,asOf).n).toBe(7)
+})
+
 test('one-off types stay paired with their own breaches and tied endpoints stay together',()=>{
   const story = plan([
     {id:'secret-a',month:'2021-01',classes:['A','B','C']},

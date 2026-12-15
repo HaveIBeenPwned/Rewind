@@ -36,18 +36,21 @@ export async function resolveStory(ids:string[],raw:unknown,logos:Logos=approved
   const index = new Map<string,number>()
   keys.forEach((key,i)=>index.set(key,index.has(key)?-1:i))
   const selected = new Map<string,Brand>()
+  const included:string[] = []
   for (const id of ids) {
     const i = index.get(id)
     if (i===undefined || i<0)
       throw new LinkError('A breach in this link is missing or ambiguous. The story cannot be shown.')
     const row = raw[i]
-    if (row.IsVerified!==true || [row.IsSensitive,row.IsRetired,row.IsSpamList,row.IsFabricated,
-      row.IsMalware,row.IsStealerLog].some(flag=>flag!==false))
-      throw new LinkError('This link includes a breach unavailable for public sharing.')
+    if (row.IsSensitive===true || row.IsRetired===true) continue
+    if (row.IsSensitive!==false || row.IsRetired!==false) throw Error('Missing breach status.')
     if (typeof row.Title!=='string' || !row.Title.trim()) throw Error('Missing breach title.')
     selected.set(row.Name,{...logos.get(row.Name),title:row.Title})
+    included.push(id)
   }
-  return plan(catalogue(raw,[...selected.keys()]),new Date().toISOString().slice(0,7),'recipient',selected)
+  if (!included.length) throw new LinkError('All breaches in this link are unavailable for public sharing.')
+  const story = plan(catalogue(raw,[...selected.keys()]),new Date().toISOString().slice(0,7),'recipient',selected)
+  return {...story,fragment:`#v1.${included.join('')}`}
 }
 
 export function catalogueStory(raw:unknown,asOf:string,logos:Logos=approved) {

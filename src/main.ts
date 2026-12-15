@@ -405,7 +405,10 @@ if (location.href.includes('#')) {
     get('announce').textContent = stage.textContent
     return null
   })
-  if (linked) load(linked,location.hash)
+  if (linked) {
+    if (linked.fragment!==location.hash) history.replaceState(history.state,'',linked.fragment)
+    load(linked,linked.fragment)
+  }
 } else if (!location.search || new URLSearchParams(location.search).get('demo')==='logos') {
   load(publicDemo(),'?demo=logos')
 } else {

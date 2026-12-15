@@ -39,8 +39,9 @@ test('shared links resolve locally and changing the fragment cannot leave stale 
 
 test('a shared story restores logos and requires a deliberate sharing action',async({page})=>{
   await page.route('https://haveibeenpwned.com/api/v3/breaches',route=>route.fulfill({json:[
-    {Name:'Adobe',Title:'Adobe Example',BreachDate:'2013-10-04',DataClasses:['Names'],IsVerified:true,
-      IsSensitive:false,IsSpamList:false,IsFabricated:false,IsRetired:false,IsMalware:false,IsStealerLog:false},
+    {Name:'Adobe',Title:'Adobe Example',BreachDate:'2013-10-04',DataClasses:['Names'],IsVerified:false,
+      IsSensitive:false,IsRetired:false},
+    {Name:'Example',Title:'Excluded',IsSensitive:true,IsRetired:false},
   ]}))
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async(url:string)=>{document.body.dataset.copied=url}}})
@@ -48,7 +49,8 @@ test('a shared story restores logos and requires a deliberate sharing action',as
     Object.defineProperty(navigator,'canShare',{value:()=>true})
     window.open = url=>{document.body.dataset.compose=String(url);return null}
   })
-  await page.goto('/?unused=discard#v1.cv064H')
+  await page.goto('/?unused=discard#v1.0Cn4fjcv064H')
+  await expect(page).toHaveURL(/#v1\.cv064H$/)
   await expect(page.locator('.ring img')).toHaveAttribute('alt','Adobe Example')
   await page.click('#how')
   await expect(page.locator('#about')).toContainText("aren't encrypted")

@@ -12,7 +12,8 @@ This replaces the proposed four-character database identifier. No API or databas
 
 Links require HTTPS or localhost and access to the public HIBP catalogue.
 Rewind resolves the fragment locally against the entire catalogue, never fetching individual logos.
-Only verified entries without sensitive, retired, fabricated, spam-list, malware or stealer-log flags are eligible.
+Personalised links omit sensitive and retired breaches from the story and its URL. No other breach flags exclude entries.
+If none remain, Rewind shows an unavailable message. The full public catalogue view includes all entries.
 Malformed, duplicate, missing or ambiguous IDs invalidate the entire link.
 The current catalogue determines the story; name changes or new collisions can invalidate old links.
 These IDs are not secret. Anyone with a link can reconstruct its selection. Share only explicitly approved public examples.
