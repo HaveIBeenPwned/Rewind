@@ -6,6 +6,7 @@ rewind-history.json
 .env*
 .dev.vars*
 .wrangler/
+/.github/copilot/settings.local.json
 
 # Future build and browser test output
 node_modules/

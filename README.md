@@ -3,6 +3,18 @@
 Rewind is a local interactive prototype of a breach history for one email address, using [Have I Been Pwned](https://haveibeenpwned.com/) metadata.
 It doesn't collect an address or perform account lookups.
 
+## Public repository
+
+**Treat this repository and its entire Git history as public. Never commit secrets.**
+Keep API keys, tokens, passwords, private histories and personal Rewind links out of code, examples, screenshots, issues and pull requests.
+Rewind needs no API key. Store deployment credentials in the deployment provider's secret store, never in `VITE_*` variables or browser assets.
+
+## Licence
+
+Rewind's original application code and documentation are licensed under the [MIT Licence](LICENSE).
+This grant excludes branding, logos, music, fonts, breach metadata and third-party materials, including vendored skills.
+Those remain subject to their respective rights and terms. See the asset and skill credits below.
+
 ## Shared links
 
 Use `#v1.` followed by concatenated six-character IDs, e.g. `#v1.cv064HR1DQoS` for Adobe and Dropbox.
@@ -56,6 +68,8 @@ Without these the browser uses its sans-serif fallback. Review rights before dep
 Public breach metadata: [Have I Been Pwned](https://haveibeenpwned.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aggregated by month and data type.
 
 ## Working here
+
+New Copilot CLI sessions in a trusted checkout default to [GPT-6.3 Astra](.github/copilot/settings.json).
 
 Use the [design](.agents/skills/rewind-design/SKILL.md), [motion](.agents/skills/rewind-motion/SKILL.md) and [storytelling](.agents/skills/rewind-storytelling/SKILL.md) skills together for a new scene.
 The HIBP brand guide, API contract and Rewind privacy rules take precedence over generic skill suggestions.
