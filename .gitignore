@@ -14,4 +14,3 @@ coverage/
 playwright-report/
 test-results/
 public/fonts/
-src/public-example.json

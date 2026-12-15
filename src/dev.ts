@@ -1,9 +1,5 @@
 import { catalogue, plan, type Brand, type Story } from './story'
-
-type Example = {Name:string; Title:string; logo:string}
-const examples = import.meta.glob<Example[]>('./public-example.json',{eager:true,import:'default'})['./public-example.json']
-const reverseMarks = new Set(['MySpace','Tumblr','imgur','Canva','Zynga'])
-const approved = new Map((examples ?? []).map(row=>[row.Name,{title:row.Title,logo:row.logo,dark:reverseMarks.has(row.Name)}]))
+import { approved, publicDemo } from './public-demo'
 
 const types = ['Names','Phone numbers','Usernames','Dates of birth','IP addresses','Physical addresses','Geographic locations','Job titles','Purchases']
 export function synthetic(n: number) {
@@ -79,10 +75,7 @@ export function setup(load:(story:Story)=>void, jump:(index:number)=>void, speed
       return plan(rows,snapshot,'owner',mapped)
     },'Private')
   }
-  const publicStory = () => attempt(async()=>{
-    if (!examples) throw Error('Run npm run logos to cache the public examples.')
-    return plan(catalogue(examples,examples.map(row=>row.Name)),snapshot,'recipient',approved,true)
-  },'Public demo')
+  const publicStory = () => set(publicDemo(),'Public demo')
   panel.querySelector<HTMLButtonElement>('#logos')!.onclick = publicStory
   const api = panel.querySelector<HTMLButtonElement>('#api')!
   let retryAt = 0
@@ -107,9 +100,6 @@ export function setup(load:(story:Story)=>void, jump:(index:number)=>void, speed
     select.value = ''
     panel.close()
   }
-  demo()
-  if (new URLSearchParams(location.search).get('demo')==='logos') {
-    panel.showModal()
-    void publicStory()
-  }
+  if (new URLSearchParams(location.search).get('demo')==='logos') publicStory()
+  else demo()
 }

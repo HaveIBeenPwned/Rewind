@@ -1,5 +1,20 @@
 import { test, expect } from '@playwright/test'
 
+test('the public logo demo plays the fixed examples without external requests',async({page})=>{
+  const external:string[] = []
+  page.on('request',request=>{
+    const url = new URL(request.url())
+    if (url.protocol.startsWith('http') && url.hostname!=='127.0.0.1') external.push(url.hostname)
+  })
+  await page.goto('/?demo=logos')
+  await expect(page.locator('.intro .ring img')).toHaveCount(18)
+  await page.click('[data-action=start]')
+  await expect(page.locator('.companies .latest-name')).toHaveText('MySpace')
+  await page.click('#skip')
+  await expect(page.locator('.summary h2')).toHaveText('18 breaches')
+  expect(external).toEqual([])
+})
+
 test('evidence lists pair approved names and icons with one-off types and pause for reading',async({page})=>{
   await page.goto('/')
   await page.click('#settings')

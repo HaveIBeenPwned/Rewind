@@ -18,13 +18,13 @@ Sparse histories finish sooner. Reduced motion settles each scene immediately an
 Expand Story evidence to inspect the selection. Public catalogue mode fetches the full HIBP catalogue and joins two fixed public examples by `Name`, not an individual's matches.
 Live data is separate from deterministic tests.
 
-For a logo-led public example, run `npm run logos` once before starting Vite, then open <http://127.0.0.1:5173/?demo=logos>.
+For a logo-led public example, open <http://127.0.0.1:5173/?demo=logos>.
+`npm run logos` refreshes the fixed public HIBP records and PNGs in `src/public-example.json`.
+These examples are unrelated to any individual. The marks belong to their respective owners.
+The browser makes no company-specific requests.
 
 `npm run icons` refreshes the offline data class icons from the [HIBP descriptions catalogue](https://haveibeenpwned.com/api/v3/dataClasses/descriptions).
 The generated snapshot uses `icons.bi` with Bootstrap Icons (MIT, see `public/bootstrap-icons-LICENSE.txt`).
-The command caches a fixed set of public HIBP records and PNGs in an ignored development-only file.
-These examples are unrelated to any individual. The marks belong to their respective owners; check permissions before distributing them.
-The browser makes no company-specific requests.
 
 To try a local history, use the private file picker with a JSON array of `{ "id": "demo-1", "month": "2020-06", "classes": ["Email addresses"] }` objects.
 Dates and class arrays can be `null` for unknowns. The snapshot month comes from the browser's UTC clock.
@@ -34,7 +34,7 @@ Only include an optional `approvedName` when you have explicitly authorised disp
 It must exist in the local public pack. Anonymous rows remain unbranded; never infer a company from its date or data types.
 
 Run `npm test` for story logic, `npm run typecheck` for TypeScript and `npm run test:e2e` for Chromium and WebKit after `npx playwright install chromium webkit`.
-`npm run build` then `npm run preview` serves the production shell only. It intentionally has no story provider or demo controls.
+`npm run build` then `npm run preview` serves the public example at `/` and `/?demo=logos` without the development settings or private file picker.
 
 The compact wordmark is from [HIBP Branding](https://github.com/HaveIBeenPwned/Branding) under [BSD 3-Clause](public/brand/LICENSE.txt).
 Local Switzer files are not redistributed in Git. For matching typography, obtain the webfonts from [Fontshare](https://www.fontshare.com/fonts/switzer) under its terms.

@@ -1,6 +1,7 @@
 import type { Story } from './story'
 import { classIcon, draw, icon, referenceList } from './scenes'
 import { Score } from './audio'
+import { publicDemo } from './public-demo'
 
 const get = (id:string) => document.getElementById(id)!
 const stage = get('stage')
@@ -264,10 +265,12 @@ soundButton.onclick = () => {
 if (import.meta.env.DEV) {
   const {setup} = await import('./dev')
   setup(load,i=>{enableAudio(); show(i)},rate=>{speed=rate})
-  const observer = new MutationObserver(()=>sync())
-  document.querySelectorAll('dialog').forEach(d=>observer.observe(d,{attributeFilter:['open']}))
-  document.onvisibilitychange = () => sync()
+} else if (!location.hash && (!location.search || new URLSearchParams(location.search).get('demo')==='logos')) {
+  load(publicDemo())
 } else {
   stage.textContent = 'No story selected. Visit Have I Been Pwned to check an address.'
   document.querySelector('.options')!.remove()
 }
+const observer = new MutationObserver(()=>sync())
+document.querySelectorAll('dialog').forEach(d=>observer.observe(d,{attributeFilter:['open']}))
+document.onvisibilitychange = () => sync()
