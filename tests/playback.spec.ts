@@ -330,7 +330,7 @@ test('reduced motion exposes settled scenes across screen sizes',async({page})=>
       await expect(page.locator('.year > span:first-of-type')).toHaveText(
         Array.from({length:13},(_,i)=>String(2013+i)))
     }
-    for (const [width,height] of [[320,568],[390,844],[844,390],[768,1024],[1366,768],[1920,1080]]) {
+    for (const [width,height] of [[320,568],[375,667],[390,844],[430,745],[440,956],[844,390],[768,1024],[1366,768],[1920,1080]]) {
       await page.setViewportSize({width,height})
       const size = await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight])
       expect.soft(size,`${scene} at ${width}`).toEqual([width,height])

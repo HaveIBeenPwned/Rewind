@@ -529,10 +529,23 @@ dd { color:var(--ice); font-weight:700 }
 #detail .references li > div > div { width:100%; margin:0; row-gap:.5em; color:#c8e5f8 }
 #detail > a { color:var(--ice); margin-top:.5em }
 .sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+@media (max-width:540px) and (orientation:portrait) {
+  :root { font-size:112.5% }
+  .intro .secondary-actions { font-size:.85rem; grid-template-columns:1.75fr 2.35fr .8fr }
+  .intro .secondary-actions button { padding-inline:.15em }
+  .intro .secondary-actions svg { display:none }
+  .summary .snapshot,.legal a { font-size:.85rem }
+  .tally small { font-size:.85em }
+}
+@media (max-width:360px) and (orientation:portrait) {
+  :root { font-size:106.25% }
+  .intro .actions > button svg,footer button svg { display:none }
+  footer #share { padding-inline:.45em }
+}
 @media(max-width:740px) and (orientation:portrait),(max-aspect-ratio:4/5) {
   :root { --gutter:5vw; --scale:min(1.52vw,1dvh) }
   body { background:radial-gradient(ellipse at 50% 30%,#0867a9,#061e3b 40%,#030609 79%); padding-block:max(10px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom)) }
-  header button,footer a,footer button { font-size:clamp(.73rem,3.15vw,.92rem) }
+  header button,footer a,footer button { font-size:clamp(.85rem,3.7vw,.95rem) }
   #sound { padding:0 9px; gap:5px }
   #stage { flex-direction:column; padding:1.2vh 0; gap:2vh }
   .art { width:min(66vw,36dvh); order:-1 }
@@ -547,7 +560,7 @@ dd { color:var(--ice); font-weight:700 }
   .catalogue-counts > div { padding-block:.45em }
   h1 { font-size:min(24vw,12dvh) }
   .intro p { font-size:clamp(1.32rem,min(7vw,3.7dvh),2.2rem) }
-  .actions { justify-content:center; gap:4vw; font-size:clamp(.9rem,3.9vw,1.18rem); margin-top:3vh }
+  .actions { justify-content:center; gap:4vw; font-size:clamp(.94rem,4.4vw,1.18rem); margin-top:3vh }
   .primary { padding:.9em 1.2em }
   h2 { font-size:clamp(2rem,10vw,5rem) }
   .cloud { width:100%; font-size:min(8.3vw,4.5dvh); text-align:center; gap:.4em }
@@ -556,7 +569,7 @@ dd { color:var(--ice); font-weight:700 }
   #stage:has(aside) { gap:1.6dvh }
   #stage:has(aside) .centre,#stage aside { width:100% }
   #stage:has(aside) .centre { gap:1dvh }
-  #stage:has(aside) h2 { font-size:min(9vw,5dvh) }
+  #stage:has(aside) h2 { font-size:min(9.8vw,5.3dvh) }
   #stage:has(aside) .duel { font-size:4.3vw }
   #stage aside { max-width:32rem; text-align:center }
   aside .references { max-height:32dvh; font-size:1rem }
@@ -571,14 +584,14 @@ dd { color:var(--ice); font-weight:700 }
   :is(.companies,.growth) strong,:is(.companies,.growth) h2 span { display:inline; font-size:1em }
   :is(.companies,.growth) strong { font-size:1.55em; margin-right:.2em }
   .growth .breadth { margin-top:.25em }
-  p.note { font-size:.8rem }
+  p.note { font-size:.88rem }
   .duel { gap:4vw; font-size:5.3vw }
   .duel strong { font-size:3.5em }
   nav { gap:6px; margin-bottom:0; padding:4px 12px 4px 3px }
   .track { gap:8px; min-width:0; font-size:.83rem }
   .track:has(input[hidden]) { flex:none }
   .track:not(:has(input[hidden])) #position { display:none }
-  #skip { font-size:.82rem }
+  #skip { font-size:.9rem }
   .summary .actions { gap:5px 10px }
   .summary .actions [data-action=create] { width:100% }
   .summary .actions button:not([data-action=create]) { padding:.75em 1em }
@@ -620,7 +633,13 @@ dd { color:var(--ice); font-weight:700 }
 @media (max-width:365px), (max-height:510px) and (orientation:landscape) {
   .intro .actions button { padding-block:.55em; gap:.3em }
 }
-@media (max-height:650px) and (orientation:portrait) {
+@media (max-height:800px) and (orientation:portrait) {
+  .art { width:min(60vw,30dvh) }
+  .intro .actions { margin-top:2dvh }
+  aside .references { max-height:24dvh }
+  .summary h2 strong,.record h2 strong { display:inline; font-size:1.6em }
+}
+@media (max-height:700px) and (orientation:portrait) {
   footer { padding-top:0 }
   #sharing p { font-size:.9rem }
   .networks { margin-top:10px; padding-top:10px }
@@ -629,13 +648,11 @@ dd { color:var(--ice); font-weight:700 }
   .answer .centre img { height:10dvh }
   .answer .centre .note { margin-top:0 }
   .art { width:min(60vw,27dvh) }
-  .intro .actions { margin-top:2dvh }
   .summary .actions { flex-direction:row; gap:0 14px }
   .summary .centre { gap:6px }
-  .summary h2 strong,.record h2 strong { display:inline; font-size:1.6em }
   .summary .history { --bar:5dvh }
   .growth .cloud { gap:.25em }
-  aside .references { max-height:24dvh }
+  aside .references { max-height:20dvh }
   #stage:has(aside) .centre p { font-size:.95rem }
   #stage:has(aside) .duel strong { font-size:2.5em }
   .growth .cloud { font-size:3.55dvh }
