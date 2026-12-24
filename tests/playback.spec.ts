@@ -315,6 +315,22 @@ test('pause, seek, resize, step and replay preserve the story',async({page})=>{
   await expect(page.locator('#pause')).toHaveAccessibleName('Pause')
 })
 
+test('the Rewind title fits on one line even when the stage stops growing',async({page})=>{
+  await page.goto('/')
+  const title = page.locator('.intro h1')
+  await title.waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  for (const [width,height] of [[390,844],[1920,1080],[2560,1440],[2880,1620],[3200,1800],[3840,2160]]) {
+    await page.setViewportSize({width,height})
+    const fits = await title.evaluate(heading=>{
+      const text = document.createRange()
+      text.selectNodeContents(heading)
+      return text.getClientRects().length===1 && heading.scrollWidth<=heading.clientWidth
+    })
+    expect.soft(fits,`Rewind at ${width}×${height}`).toBe(true)
+  }
+})
+
 test('reduced motion exposes settled scenes across screen sizes',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await openHistory(page,synthetic(35))
