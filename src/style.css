@@ -30,19 +30,24 @@ body:not(:has(.intro)) { background:radial-gradient(ellipse at 50% 40%,#0a3d69, 
 .light { position:fixed; inset:0; pointer-events:none; z-index:-1; overflow:hidden }
 .light::before,.light::after {
   content:""; position:absolute; inset:-24%;
-  background:radial-gradient(ellipse 55% 11% at 58% 72%,#47e6ff36,transparent 85%),
-    radial-gradient(ellipse 55% 18% at 42% 82%,#1671ff75,transparent 86%);
   transform:rotate(-24deg);
   animation:tide 12s ease-in-out infinite alternate;
 }
+.light::before {
+  background:radial-gradient(ellipse 55% 11% at 58% 72%,#47e6ff36,transparent 85%),
+    radial-gradient(ellipse 55% 18% at 42% 82%,#1671ff75,transparent 86%);
+}
 .light::after {
-  background:repeating-linear-gradient(0deg,transparent 0 15px,#8ae7ff42 16px,transparent 17px 31px);
-  mask-image:radial-gradient(ellipse 53% 17% at 58% 76%,black,transparent);
+  /* Keep the fade inside the stripe artwork so Firefox can reuse it as it turns.
+     Only size this layer to the visible band, pivoting around the viewport centre. */
+  inset:63% -40% -13% -16%;
+  transform-origin:42.3% -26%;
+  background:url('/stripes.svg') center/100% 100% no-repeat;
   animation-duration:16s;
 }
 body:has(.race,.record) .light { transform:scaleX(-1) }
 body:has(.growth) .light { transform:rotate(180deg) }
-@keyframes tide { to { transform:translateY(-7%) rotate(-15deg) } }
+@keyframes tide { to { transform:translateY(-10dvh) rotate(-15deg) } }
 header,footer,nav,.options,.actions,.transport,.track { display:flex; align-items:center }
 header,footer,nav { justify-content:space-between; position:relative; z-index:1 }
 .brand { flex-direction:column; align-items:start; width:clamp(124px,12.65vw,192px); gap:clamp(4px,.45vw,7px) }
@@ -150,8 +155,9 @@ main { flex:1; display:flex; flex-direction:column }
   position:relative;
 }
 .copy { width:52%; padding-left:4%; position:relative; z-index:1 }
+.intro .copy { container-type:inline-size }
 h1,h2,p { margin:0; text-wrap:balance }
-h1,h2 { line-height:.95; letter-spacing:-.055em; overflow-wrap:anywhere }
+h2 { line-height:.95; letter-spacing:-.055em; overflow-wrap:anywhere }
 h1,.shine,strong {
   background:linear-gradient(155deg,#fff 8%,#c8e5f8 36%,#56d9ff 61%,#2784d6 85%,#1d72a7 100%);
   background-clip:text;
@@ -159,7 +165,7 @@ h1,.shine,strong {
 }
 h1 {
   font-style:italic;
-  font-size:calc(var(--scale)*12.4);
+  font-size:min(calc(var(--scale)*12.4),29cqi);
   letter-spacing:-.07em;
   line-height:1.19;
   padding-right:.1em;
@@ -558,7 +564,7 @@ dd { color:var(--ice); font-weight:700 }
   .reel > div > div { justify-content:center }
   .catalogue-counts { height:27dvh }
   .catalogue-counts > div { padding-block:.45em }
-  h1 { font-size:min(24vw,12dvh) }
+  h1 { font-size:min(24vw,12dvh,29cqi) }
   .intro p { font-size:clamp(1.32rem,min(7vw,3.7dvh),2.2rem) }
   .actions { justify-content:center; gap:4vw; font-size:clamp(.94rem,4.4vw,1.18rem); margin-top:3vh }
   .primary { padding:.9em 1.2em }
